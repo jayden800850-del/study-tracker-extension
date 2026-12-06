@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Study Heatmap</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- Header -->
+    <header class="header">
+      <div class="brand">
+        <span class="brand-dot" id="runningDot" title="Timer status"></span>
+        <h1>Study Heatmap</h1>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" id="openTabBtn" title="Open in full tab" aria-label="Open in full tab">⤢</button>
+        <button class="icon-btn" id="dataBtn" title="Backup / Restore data" aria-label="Backup or restore data">⚙</button>
+      </div>
+    </header>
+
+    <!-- Stopwatch Panel -->
+    <section class="stopwatch-card">
+      <div class="stopwatch-left">
+        <div class="timer-display" id="timerDisplay">00:00:00</div>
+        <div class="timer-meta">
+          <span class="status-pill" id="statusPill">Ready</span>
+          <span class="today-total">Today: <strong id="todayTotal">0m</strong></span>
+        </div>
+      </div>
+      <div class="stopwatch-controls">
+        <button class="btn btn-start" id="toggleTimerBtn">Start</button>
+        <button class="btn btn-secondary" id="manualAddBtn" title="Log offline study time">+ Log</button>
+      </div>
+    </section>
+
+    <!-- Manual Log Inline Drawer (hidden by default) -->
+    <section class="manual-drawer hidden" id="manualDrawer">
+      <div class="manual-row">
+        <label for="manualDate">Date</label>
+        <input type="date" id="manualDate" />
+        <label for="manualMinutes">Minutes</label>
+        <input type="number" id="manualMinutes" min="1" max="1440" placeholder="30" />
+        <button class="btn btn-small btn-start" id="saveManualBtn">Add</button>
+        <button class="btn btn-small btn-secondary" id="cancelManualBtn">Cancel</button>
+      </div>
+    </section>
+
+    <!-- Data / Backup Drawer (hidden by default) -->
+    <section class="manual-drawer hidden" id="dataDrawer">
+      <div class="manual-row data-row">
+        <span class="data-label">Study History Backup:</span>
+        <div class="data-btns">
+          <button class="btn btn-small btn-secondary" id="exportBtn">Export JSON</button>
+          <button class="btn btn-small btn-secondary" id="importBtn">Import JSON</button>
+          <button class="btn btn-small btn-secondary" id="exportCsvBtn">Export CSV</button>
+          <button class="btn btn-small btn-secondary" id="importCsvBtn">Import CSV</button>
+          <input type="file" id="importFile" accept=".json" class="hidden" />
+          <input type="file" id="importCsvFile" accept=".csv" class="hidden" />
+          <button class="btn btn-small btn-danger" id="resetTodayBtn" title="Clear only today's logged time">Reset Today</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Heatmap Panel -->
+    <section class="heatmap-card">
+      <div class="heatmap-header">
+        <div class="year-nav">
+          <button class="nav-btn" id="prevYearBtn" title="Previous year" aria-label="Previous year">◀</button>
+          <span class="year-label" id="yearLabel">2026</span>
+          <button class="nav-btn" id="nextYearBtn" title="Next year" aria-label="Next year">▶</button>
+          <button class="btn-link hidden" id="currentYearBtn">This Year</button>
+        </div>
+        <div class="legend" aria-label="Study time color legend">
+          <span class="legend-text">0m</span>
+          <span class="legend-box lvl-0" title="Past / Today: Not studied (0m)"></span>
+          <span class="legend-box lvl-future" title="Future: Not studied yet"></span>
+          <span class="legend-text" style="margin-left: 6px;">Less</span>
+          <span class="legend-box lvl-1" title="1m – 14m"></span>
+          <span class="legend-box lvl-2" title="15m – 29m"></span>
+          <span class="legend-box lvl-3" title="30m – 59m"></span>
+          <span class="legend-box lvl-4" title="60m – 119m"></span>
+          <span class="legend-box lvl-5" title="120m+"></span>
+          <span class="legend-text">More</span>
+        </div>
+      </div>
+
+      <div class="heatmap-wrap">
+        <svg id="heatmapSvg" class="heatmap-svg" role="img" aria-label="Study calendar heatmap"></svg>
+      </div>
+    </section>
+
+    <!-- Anki Review Heatmap-style Stats Row -->
+    <section class="stats-row" aria-label="Study statistics">
+      <div class="stat-item">
+        <span class="stat-label">Daily average</span>
+        <span class="stat-value" id="statDailyAvg">0m</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Days studied</span>
+        <span class="stat-value" id="statDaysPct">0%</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Longest streak</span>
+        <span class="stat-value" id="statLongestStreak">0 days</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Current streak</span>
+        <span class="stat-value" id="statCurrentStreak">0 days</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Total time</span>
+        <span class="stat-value" id="statTotalTime">0m</span>
+      </div>
+    </section>
+
+    <!-- NEW TAB ONLY: Analytics, Pie Charts, Bar Graphs & Milestones -->
+    <section class="tab-dashboard tab-only" id="tabDashboard">
+      <!-- Period Hours Summary -->
+      <div class="period-cards">
+        <div class="period-card">
+          <span class="period-title">Hours This Week</span>
+          <strong class="period-value" id="weekHoursVal">0.0h</strong>
+          <span class="period-sub" id="weekDaysSub">0 / 7 days active</span>
+        </div>
+        <div class="period-card">
+          <span class="period-title">Hours This Month</span>
+          <strong class="period-value" id="monthHoursVal">0.0h</strong>
+          <span class="period-sub" id="monthDaysSub">0 active days</span>
+        </div>
+        <div class="period-card">
+          <span class="period-title">Hours This Year</span>
+          <strong class="period-value" id="yearHoursVal">0.0h</strong>
+          <span class="period-sub" id="yearDaysSub">0 active days</span>
+        </div>
+      </div>
+
+      <!-- Pie / Donut Charts Row -->
+      <div class="charts-grid-3">
+        <div class="chart-card">
+          <h3>This Week Breakdown</h3>
+          <div class="pie-wrap" id="weekPieChart"></div>
+        </div>
+        <div class="chart-card">
+          <h3>This Month Breakdown</h3>
+          <div class="pie-wrap" id="monthPieChart"></div>
+        </div>
+        <div class="chart-card">
+          <h3>This Year Breakdown</h3>
+          <div class="pie-wrap" id="yearPieChart"></div>
+        </div>
+      </div>
+
+      <!-- Bar Graphs Row -->
+      <div class="charts-grid-2">
+        <div class="chart-card">
+          <h3>Daily Hours — This Week</h3>
+          <div class="bar-wrap" id="weekBarChart"></div>
+        </div>
+        <div class="chart-card">
+          <h3>Monthly Hours — <span id="chartYearLabel">2026</span></h3>
+          <div class="bar-wrap" id="yearBarChart"></div>
+        </div>
+      </div>
+
+      <!-- Milestones, Events & Deadlines -->
+      <div class="milestones-card">
+        <div class="milestones-header">
+          <div>
+            <h3>Milestones, Events &amp; Deadlines</h3>
+            <p class="milestones-sub">Marked directly on your heatmap calendar</p>
+          </div>
+        </div>
+        <form class="milestone-form" id="milestoneForm">
+          <input type="date" id="milestoneDate" required />
+          <input type="text" id="milestoneTitle" placeholder="e.g. TOPIK II Exam, Finish Lesson 10..." maxlength="80" required />
+          <select id="milestoneType">
+            <option value="milestone">Milestone</option>
+            <option value="event">Event</option>
+            <option value="deadline">Deadline</option>
+          </select>
+          <button type="submit" class="btn btn-start btn-small">Add</button>
+        </form>
+        <div class="milestone-list" id="milestoneList"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Floating Tooltip -->
+  <div class="tooltip hidden" id="tooltip"></div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
